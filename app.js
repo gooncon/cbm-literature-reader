@@ -100,7 +100,8 @@ function createCard(paper) {
     badge.title = '打开详情，在“详细精读”页签查看';
     foot.append(badge);
   }
-  if (paper.publicationUrl) foot.append(link('期刊原文', paper.publicationUrl, 'pdf-link'));
+  if (paper.pdfUrl) foot.append(link('打开原文 PDF', paper.pdfUrl, 'pdf-link'));
+  if (paper.publicationUrl) foot.append(link('期刊页面', paper.publicationUrl, 'pdf-link'));
   content.append(foot);
   card.append(content);
   return card;
@@ -111,6 +112,7 @@ function render() {
   const [year, chapter] = ['year', 'chapter'].map(id => $(id).value);
   const matching = state.papers.filter(p => {
     if (state.view === 'guides' && !p.deep) return false;
+    if (state.view === 'pdfs' && !p.pdfUrl) return false;
     if (chapter === 'unassigned') {
       if (chapterList(p).length) return false;
     } else if (chapter && !chapterList(p).includes(chapter) && !p.chapterSections?.includes(chapter)) return false;
@@ -198,7 +200,13 @@ function appendGuide(parent, blocks, paper) {
     } else if (b.kind === 'figureSource') {
       const page = b.pdfPage || b.page;
       const hint = node('p', '可在原刊图表区查看' + (page ? '（审读版本 PDF 第 ' + page + ' 页）。' : '。'), 'source-note');
-      if (paper.publicationUrl) hint.append(link('前往期刊', paper.publicationUrl));
+      if (paper.pdfPages && Number.isInteger(page) && page > 0 && page <= paper.pdfPages) {
+        hint.append(link('打开原 PDF 第 ' + page + ' 页', paper.pdfUrl + '#page=' + page));
+      } else if (paper.pdfUrl) {
+        hint.append(link('打开原文 PDF', paper.pdfUrl));
+      } else if (paper.publicationUrl) {
+        hint.append(link('前往期刊', paper.publicationUrl));
+      }
       parent.append(hint);
     } else if (b.kind === 'table') {
       const container = node('div', null, 'table-wrap');
@@ -263,17 +271,27 @@ function appendDeep(parent, blocks, paper) {
         figure.append(appendFormatted(node('p', null, 'source-note'), source.text, source.runs));
         i += 1;
       }
+      const page = Number(b.pdfPage ?? b.page);
       if (b.credit) {
         const attribution = node('p', '摘图与网页缩放 · ' + b.credit.credit + ' · ', 'source-note');
         attribution.append(link('期刊原图', b.credit.article), document.createTextNode(' · '),
           link(b.credit.licenseName, b.credit.licenseUrl));
         figure.append(attribution);
       }
+      if (paper.pdfPages && Number.isInteger(page) && page > 0 && page <= paper.pdfPages) {
+        figure.append(link('打开原 PDF 第 ' + page + ' 页', paper.pdfUrl + '#page=' + page, 'figure-page-link'));
+      }
       parent.append(figure);
     } else if (b.kind === 'figureSource') {
       const page = b.pdfPage || b.page;
       const hint = node('p', '可在原刊图表区查看' + (page ? '（审读版本 PDF 第 ' + page + ' 页）。' : '。'), 'source-note');
-      if (paper.publicationUrl) hint.append(link('前往期刊', paper.publicationUrl));
+      if (paper.pdfPages && Number.isInteger(page) && page > 0 && page <= paper.pdfPages) {
+        hint.append(link('打开原 PDF 第 ' + page + ' 页', paper.pdfUrl + '#page=' + page));
+      } else if (paper.pdfUrl) {
+        hint.append(link('打开原文 PDF', paper.pdfUrl));
+      } else if (paper.publicationUrl) {
+        hint.append(link('前往期刊', paper.publicationUrl));
+      }
       parent.append(hint);
     } else if (b.kind === 'table') {
       const container = node('div', null, 'table-wrap');
@@ -367,10 +385,18 @@ async function read(id) {
       }
       const links = node('div', null, 'reading-links');
       if (paper.publicationUrl) links.append(link('打开期刊原文', paper.publicationUrl, 'secondary'));
+      if (paper.pdfUrl) links.prepend(link('打开原文 PDF', paper.pdfUrl, 'secondary'));
       const detailLink = new URL('./', document.baseURI);
       detailLink.searchParams.set('paper', paper.id);
       links.append(link('当前文章的独立链接', detailLink.href, 'secondary'));
       sheet.append(links);
+      if (paper.pdfLicense) {
+        const source = node('p', '出版原件 · 按期刊许可提供 · ', 'source-note');
+        source.append(link(paper.pdfLicense, paper.pdfLicenseUrl));
+        sheet.append(source);
+      } else if (deepMode && !paper.pdfUrl) {
+        sheet.append(node('p', '暂无可公开直读的 PDF，原文可按题名或 DOI 检索。', 'source-note'));
+      }
       if (paper.versions?.length) {
         const box = node('div', null, 'version-links');
         paper.versions.forEach(version => {
@@ -463,13 +489,13 @@ async function start() {
       }
       $('chapter').append(group);
     }
-    const stats = [[state.papers.length,'文献题录'], [state.papers.filter(p => p.deep).length,'详细精读'], [state.papers.filter(p => p.publicationUrl).length,'可查期刊原文']];
+    const stats = [[state.papers.length,'文献题录'], [state.papers.filter(p => p.deep).length,'详细精读'], [state.papers.filter(p => p.pdfUrl).length,'可直接阅读 PDF']];
     $('stats').replaceChildren(...stats.map(([count, caption]) => {
       const box = node('div');
       box.append(node('dt',count.toLocaleString('zh-CN')),node('dd',caption));
       return box;
     }));
-    $('provenance').textContent = '阅览版更新于 ' + data.snapshot + '。原文可由期刊链接查阅。';
+    $('provenance').textContent = '阅览版更新于 ' + data.snapshot + '。可直读的文献提供 PDF 入口。';
     render();
     const paper = new URLSearchParams(location.search).get('paper');
     if (state.papers.some(item => item.id === paper)) void read(paper);
