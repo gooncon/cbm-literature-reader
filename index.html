@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="深部煤层气综述的题录、PDF 和图文导读。">
+  <title>深部煤层气文献库 · 老师阅览版</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="top"><div class="shell top-inner">
+    <a href="./" class="brand"><span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span><span>煤层气文献库</span></a>
+    <span class="workspace"><span aria-hidden="true"></span>老师阅览版</span>
+  </div></header>
+  <main>
+    <section class="masthead"><div class="shell mast-inner">
+      <div class="mast-copy"><h1>深部煤层气<br class="small-break">研究文献库</h1><p>按章节查阅文献精读、图表和出处。</p></div>
+      <dl class="stats" id="stats" aria-label="馆藏统计"></dl>
+      <form class="search" id="searchForm" role="search">
+        <span class="magnifier" aria-hidden="true"></span>
+        <label for="query" class="sr">搜索文献</label>
+        <input id="query" type="search" placeholder="输入题名、作者、DOI，或井号、研究论点" autocomplete="off">
+        <button type="submit">搜索</button>
+      </form>
+    </div></section>
+    <div class="shell main-grid">
+      <aside class="filters" aria-label="筛选文献">
+        <div class="filter-top"><h2>筛选</h2><button class="text-button" id="reset">重置</button></div>
+        <label for="year">发表年份</label><select id="year"><option value="">全部年份</option></select>
+        <label for="chapter">综述章节</label><select id="chapter"><option value="">全部章节</option><option value="1.1">1.1 构造演化史</option><option value="1.2">1.2 储层特征评价</option><option value="1.3">1.3 可改造性评价</option><option value="unassigned">尚未归入章节</option></select>
+        <p id="provenance" class="provenance"></p>
+      </aside>
+      <section class="results" aria-label="文献列表">
+        <div class="toolbar">
+          <nav class="tabs" aria-label="文献视图">
+            <button data-view="all" aria-pressed="true">全部文献</button>
+            <button data-view="guides" aria-pressed="false">已精读</button>
+          </nav>
+        </div>
+        <div class="result-meta">
+          <span id="matchCount" role="status">正在读取馆藏…</span>
+          <div class="result-controls">
+            <form id="pageJump" class="page-jump" hidden>
+              <label for="pageNumber">页码</label>
+              <input id="pageNumber" type="number" inputmode="numeric" min="1" step="1" required>
+              <button type="submit" class="secondary">跳转</button>
+            </form>
+            <label for="sort" class="sr">排序</label>
+            <select id="sort"><option value="guides">导读优先</option><option value="newest">年份从新到旧</option><option value="oldest">年份从旧到新</option></select>
+          </div>
+        </div>
+        <div id="results"></div>
+        <div id="pagination" class="pagination"></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="reader" aria-label="文献详情">
+    <header class="dialog-top"><span>文献详情</span><button type="button" class="close" data-close="reader" aria-label="关闭详情">×</button></header>
+    <div class="reader-content" id="paper"></div>
+  </dialog>
+</body>
+</html>
